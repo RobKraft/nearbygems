@@ -1,0 +1,35 @@
+---
+import type { City } from '../config/cities';
+
+interface Props {
+  city: City;
+}
+
+const { city } = Astro.props;
+const currentPath = new URL(Astro.request.url).pathname;
+
+const navItems = [
+  { href: '/', label: 'Home' },
+  { href: '/events', label: 'Events' },
+  { href: '/gems', label: 'Gems' },
+  { href: '/map', label: 'Map' },
+  { href: '/history', label: 'History' },
+];
+---
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">NearbyGem <span>&middot; {city.name}, {city.state}</span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <ul>
+        {navItems.map((item) => (
+          <li>
+            <a href={item.href} aria-current={currentPath === item.href ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>

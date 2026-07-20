@@ -1,0 +1,52 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const places = await getCollection('places');
+  return places.map((place) => ({
+    params: { slug: place.slug },
+    props: { place },
+  }));
+}
+
+interface Props {
+  place: CollectionEntry<'places'>;
+}
+
+const { place } = Astro.props;
+const { Content } = await place.render();
+const { name, category, description, address, link, tags, status, openedDate, closedDate, verified } =
+  place.data;
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+---
+
+<BaseLayout title={name} description={description}>
+  <p><a href="/gems">&larr; Back to gems</a></p>
+  <h1>{name}</h1>
+  <p>
+    <span class="tag">{category}</span>
+    {status === 'closed' && (
+      <span class="tag closed">Closed{closedDate ? ` (${formatDate(closedDate)})` : ''}</span>
+    )}
+    {openedDate && <span class="tag new">Opened {formatDate(openedDate)}</span>}
+  </p>
+  <p>{address}</p>
+
+  <div class="card">
+    <Content />
+  </div>
+
+  <p><a class="btn" href={link} target="_blank" rel="noreferrer">Visit website</a></p>
+
+  {tags.length > 0 && (
+    <p>{tags.map((t) => <span class="tag">{t}</span>)}</p>
+  )}
+
+  {!verified && (
+    <p><em>Details on this listing are placeholder/unverified &mdash; confirm before relying on them.</em></p>
+  )}
+</BaseLayout>

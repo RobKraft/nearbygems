@@ -1,0 +1,37 @@
+---
+interface Props {
+  categories: string[];
+}
+
+const { categories } = Astro.props;
+---
+
+<div class="filter-panel" id="filter-panel">
+  <div>
+    <label for="f-search">Search</label>
+    <input type="text" id="f-search" placeholder="Name, tag, description..." />
+  </div>
+  <div>
+    <label for="f-category">Category</label>
+    <select id="f-category">
+      <option value="all">All categories</option>
+      {categories.map((c) => <option value={c}>{c}</option>)}
+    </select>
+  </div>
+  <div>
+    <label for="f-radius">Within</label>
+    <select id="f-radius">
+      <option value="0">Any distance</option>
+      <option value="1">1 mile</option>
+      <option value="5" selected>5 miles</option>
+      <option value="10">10 miles</option>
+      <option value="25">25 miles</option>
+    </select>
+  </div>
+  <div>
+    <label><input type="checkbox" id="f-new" /> Opened in the last year</label>
+  </div>
+  <div>
+    <label><input type="checkbox" id="f-closed" /> Show closed places</label>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCalendar from '../../components/EventCalendar.astro';
+import { getCollection } from 'astro:content';
+import { upcomingOccurrences } from '../../lib/calendar';
+
+const city = Astro.locals.city;
+const events = await getCollection('events', (e) => e.data.city === city.slug);
+
+const calendarEvents = events.map((e) => ({
+  slug: e.slug,
+  name: e.data.name,
+  category: e.data.category,
+  occurrences: e.data.occurrences,
+}));
+
+const agenda = upcomingOccurrences(calendarEvents);
+const categories = [...new Set(events.map((e) => e.data.category))].sort();
+---
+
+<BaseLayout title="Events" description={`Upcoming festivals and events in ${city.name}, ${city.state}.`}>
+  <h1>Events</h1>
+  <p>Festivals, markets, and other things that aren't open year-round in {city.name}.</p>
+
+  <EventCalendar events={events} />
+
+  <h2>Upcoming</h2>
+  <div class="filter-panel" id="agenda-filter">
+    <div>
+      <label for="agenda-category">Category</label>
+      <select id="agenda-category">
+        <option value="all">All categories</option>
+        {categories.map((c) => <option value={c}>{c}</option>)}
+      </select>
+    </div>
+  </div>
+
+  <ul id="agenda-list" style="list-style:none; padding:0;">
+    {agenda.length === 0 && <li>No upcoming events scheduled yet.</li>}
+    {agenda.map((occ) => (
+      <li class="card" data-category={occ.event.category}>
+        <a href={`/events/${occ.event.slug}/`}><strong>{occ.event.name}</strong></a>{' '}
+        <span class="tag">{occ.event.category}</span>
+        <p>
+          {occ.start.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+          {occ.end.getTime() !== occ.start.getTime() && (
+            <>
+              {' '}&ndash;{' '}
+              {occ.end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+            </>
+          )}
+          {occ.label && <>{' '}&middot; {occ.label}</>}
+        </p>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>
+
+<script>
+  const select = document.getElementById('agenda-category') as HTMLSelectElement;
+  const items = document.querySelectorAll<HTMLElement>('#agenda-list li[data-category]');
+  select?.addEventListener('change', () => {
+    const value = select.value;
+    items.forEach((item) => {
+      item.hidden = value !== 'all' && item.dataset.category !== value;
+    });
+  });
+</script>

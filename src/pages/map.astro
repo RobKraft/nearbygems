@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MapView from '../components/MapView.astro';
+import { getCollection } from 'astro:content';
+
+const city = Astro.locals.city;
+const places = (await getCollection('places', (p) => p.data.city === city.slug)).sort((a, b) =>
+  a.data.name.localeCompare(b.data.name),
+);
+---
+
+<BaseLayout title="Map" description={`Explore places near you in ${city.name}, ${city.state}.`}>
+  <h1>Map</h1>
+  <p>
+    Explore places in {city.name} &mdash; filter by category, distance from you, and more. No
+    JavaScript? Use the <a href="/gems">gems list</a> instead.
+  </p>
+  <MapView places={places} center={city.center} zoom={city.defaultZoom} />
+</BaseLayout>

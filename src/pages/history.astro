@@ -1,0 +1,151 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const city = Astro.locals.city;
+
+const population = [
+  { year: '1900', value: '1,453' },
+  { year: '1950', value: '2,554' },
+  { year: '1960', value: '8,267' },
+  { year: '1970', value: '16,230' },
+  { year: '1980', value: '28,741' },
+  { year: '1990', value: '46,418' },
+  { year: '2000', value: '70,700' },
+  { year: '2010', value: '91,364' },
+  { year: '2020', value: '101,108' },
+  { year: '2025 (est.)', value: '107,514' },
+];
+
+const timeline = [
+  {
+    year: '1865',
+    title: 'Town founded as "Strother"',
+    body: 'Platted along the route of the Missouri Pacific Railroad; renamed Lee\'s Summit in 1868.',
+  },
+  {
+    year: '1970',
+    title: 'John Knox Village completed',
+    body: 'The long-term care and retirement community became, and remains, one of the city\'s largest employers.',
+  },
+  {
+    year: '2001',
+    title: 'Summit Woods Crossing opens',
+    body: 'Open-air shopping center at US-50 and I-470, part of the city\'s big-box retail growth along the highway corridor.',
+  },
+  {
+    year: '2004',
+    title: 'New Longview development begins',
+    body: 'Part of Robert A. Long\'s historic Longview Farm estate redeveloped into the New Longview neighborhood.',
+  },
+  {
+    year: '2009',
+    title: 'Summit Fair opens',
+    body: 'A 500,000-square-foot open-air lifestyle center, across US-50 from Summit Woods Crossing.',
+  },
+  {
+    year: 'mid-2000s',
+    title: 'Legacy Park and Gamber Community Center',
+    body: 'Legacy Park (692 acres, with the J. Thomas Lovell Community Center, a lake, trails, and an amphitheater) and the downtown Gamber Community Center both opened as part of a city parks expansion; exact opening years need confirmation from Lee\'s Summit Parks & Recreation.',
+  },
+  {
+    year: '2025',
+    title: 'Green Street opens downtown',
+    body: 'A $44 million public–private downtown event space and market building, decades in the making since Downtown Lee\'s Summit Main Street formed in 1989; now home to the downtown farmers market (Saturdays) and public events.',
+  },
+];
+---
+
+<BaseLayout
+  title="Growth History"
+  description={`Population growth and notable openings over the years in ${city.name}, ${city.state}.`}
+>
+  <h1>{city.name} Growth History</h1>
+  <p>
+    A look at how {city.name} has grown over the decades &mdash; population trends alongside
+    some of the shopping districts, neighborhoods, and public facilities that came with that
+    growth.
+  </p>
+
+  <h2>Population by decade</h2>
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th>Year</th>
+        <th>Population</th>
+      </tr>
+    </thead>
+    <tbody>
+      {population.map((row) => (
+        <tr>
+          <td>{row.year}</td>
+          <td>{row.value}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="muted">Source: U.S. Census Bureau decennial counts, via Wikipedia.</p>
+
+  <h2>Milestones</h2>
+  <ul class="timeline">
+    {timeline.map((item) => (
+      <li class="card">
+        <strong>{item.year}</strong> &mdash; {item.title}
+        <p>{item.body}</p>
+      </li>
+    ))}
+  </ul>
+
+  <p class="content-note">
+    <strong>Content note:</strong> population figures are sourced from the U.S. Census Bureau
+    (via Wikipedia, July 2026 research); milestone years are AI-researched from public sources
+    and news coverage and have not been confirmed by the City of Lee's Summit. The Legacy
+    Park / Gamber Community Center opening years in particular are approximate &mdash; confirm
+    with <a href="https://cityofls.net/parks" target="_blank" rel="noopener">Lee's Summit Parks
+    &amp; Recreation</a> before treating this page as authoritative.
+  </p>
+</BaseLayout>
+
+<style>
+  .history-table {
+    width: 100%;
+    max-width: 24rem;
+    border-collapse: collapse;
+    margin: 1rem 0;
+  }
+
+  .history-table th,
+  .history-table td {
+    text-align: left;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .muted {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .timeline p {
+    margin: 0.4rem 0 0;
+    color: var(--color-muted);
+  }
+
+  .content-note {
+    margin-top: 2rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+</style>

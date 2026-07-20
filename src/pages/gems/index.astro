@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import { categoryIcon } from '../../lib/icons';
+
+const city = Astro.locals.city;
+
+const openPlaces = (
+  await getCollection('places', (p) => p.data.city === city.slug && p.data.status === 'open')
+).sort((a, b) => a.data.name.localeCompare(b.data.name));
+
+const closedPlaces = (
+  await getCollection('places', (p) => p.data.city === city.slug && p.data.status === 'closed')
+).sort((a, b) => a.data.name.localeCompare(b.data.name));
+
+const allTags = [...new Set(openPlaces.flatMap((p) => p.data.tags))].sort();
+---
+
+<BaseLayout
+  title="Gems"
+  description={`Every place worth knowing about in ${city.name}, ${city.state} — filterable by tag.`}
+>
+  <h1>The Gems List</h1>
+  <p>
+    Every place in {city.name}, {city.state} worth knowing about &mdash; filter by tag to find
+    what you're after. Prefer a map? <a href="/map">Browse it here</a>.
+  </p>
+
+  {allTags.length > 0 && (
+    <div class="chip-filter" id="tag-filter" role="group" aria-label="Filter by tag">
+      {allTags.map((tag) => (
+        <button type="button" class="chip" data-tag={tag} aria-pressed="false">{tag}</button>
+      ))}
+      <button type="button" class="chip-clear" id="tag-clear" hidden>Clear filters</button>
+    </div>
+  )}
+
+  <ul class="card-grid" id="gem-grid">
+    {openPlaces.map((p) => (
+      <li class="gem-card" data-tags={p.data.tags.join(',')}>
+        <span class="icon">{categoryIcon(p.data.category)}</span>
+        <h3><a href={`/places/${p.slug}/`}>{p.data.name}</a></h3>
+        <p class="desc">{p.data.description}</p>
+        <div class="tags">
+          <span class="tag">{p.data.category}</span>
+          {p.data.tags.filter((t) => t !== p.data.category).map((t) => <span class="tag">{t}</span>)}
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <p class="empty-state" id="gem-empty" hidden>No gems match those tags &mdash; try clearing a filter.</p>
+
+  {closedPlaces.length > 0 && (
+    <details>
+      <summary>Closed gems, kept for history ({closedPlaces.length})</summary>
+      <ul class="card-grid">
+        {closedPlaces.map((p) => (
+          <li class="gem-card">
+            <span class="icon">{categoryIcon(p.data.category)}</span>
+            <h3><a href={`/places/${p.slug}/`}>{p.data.name}</a></h3>
+            <p class="desc">{p.data.description}</p>
+            <div class="tags">
+              <span class="tag closed">Closed</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )}
+</BaseLayout>
+
+<script>
+  const chips = document.querySelectorAll<HTMLButtonElement>('#tag-filter .chip');
+  const clearBtn = document.getElementById('tag-clear') as HTMLButtonElement | null;
+  const cards = document.querySelectorAll<HTMLElement>('#gem-grid .gem-card');
+  const emptyState = document.getElementById('gem-empty');
+
+  const active = new Set<string>();
+
+  function applyFilter() {
+    let visibleCount = 0;
+    cards.forEach((card) => {
+      const tags = (card.dataset.tags ?? '').split(',').filter(Boolean);
+      const matches = active.size === 0 || tags.some((t) => active.has(t));
+      card.hidden = !matches;
+      if (matches) visibleCount += 1;
+    });
+    if (emptyState) emptyState.hidden = visibleCount !== 0;
+    if (clearBtn) clearBtn.hidden = active.size === 0;
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const tag = chip.dataset.tag!;
+      if (active.has(tag)) {
+        active.delete(tag);
+        chip.setAttribute('aria-pressed', 'false');
+      } else {
+        active.add(tag);
+        chip.setAttribute('aria-pressed', 'true');
+      }
+      applyFilter();
+    });
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    active.clear();
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
+    applyFilter();
+  });
+</script>

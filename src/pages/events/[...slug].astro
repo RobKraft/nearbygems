@@ -1,0 +1,57 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const events = await getCollection('events');
+  return events.map((event) => ({
+    params: { slug: event.slug },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: CollectionEntry<'events'>;
+}
+
+const { event } = Astro.props;
+const { Content } = await event.render();
+const { name, category, description, address, link, tags, occurrences, verified } = event.data;
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+---
+
+<BaseLayout title={name} description={description}>
+  <p><a href="/events">&larr; Back to events</a></p>
+  <h1>{name}</h1>
+  <p><span class="tag">{category}</span></p>
+  {address && <p>{address}</p>}
+
+  <div class="card">
+    <Content />
+  </div>
+
+  <h2>Dates</h2>
+  {occurrences.length === 0 && <p>No upcoming dates announced yet.</p>}
+  <ul>
+    {occurrences.map((occ) => (
+      <li>
+        {formatDate(occ.start)}
+        {occ.end.getTime() !== occ.start.getTime() && <> &ndash; {formatDate(occ.end)}</>}
+        {occ.label && <> &middot; {occ.label}</>}
+      </li>
+    ))}
+  </ul>
+
+  <p><a class="btn" href={link} target="_blank" rel="noreferrer">Visit website</a></p>
+
+  {tags.length > 0 && (
+    <p>{tags.map((t) => <span class="tag">{t}</span>)}</p>
+  )}
+
+  {!verified && (
+    <p><em>Details on this listing are placeholder/unverified &mdash; confirm before relying on them.</em></p>
+  )}
+</BaseLayout>

@@ -1,0 +1,123 @@
+---
+import 'leaflet/dist/leaflet.css';
+import FilterPanel from './FilterPanel.astro';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  places: CollectionEntry<'places'>[];
+  center: { lat: number; lng: number };
+  zoom: number;
+}
+
+const { places, center, zoom } = Astro.props;
+
+const categories = [...new Set(places.map((p) => p.data.category))].sort();
+
+const mapData = places.map((p) => ({
+  slug: p.slug,
+  name: p.data.name,
+  description: p.data.description,
+  category: p.data.category,
+  tags: p.data.tags,
+  lat: p.data.lat,
+  lng: p.data.lng,
+  status: p.data.status,
+  openedDate: p.data.openedDate ? p.data.openedDate.toISOString() : undefined,
+  link: `/places/${p.slug}/`,
+}));
+---
+
+<FilterPanel categories={categories} />
+<div
+  id="map"
+  data-places={JSON.stringify(mapData)}
+  data-center={JSON.stringify(center)}
+  data-zoom={zoom}
+>
+</div>
+<p id="map-empty-state" class="card" hidden>No places match these filters. Try widening the distance or clearing a filter.</p>
+
+<script>
+  import L from 'leaflet';
+  import { filterPlaces, type FilterablePlace } from '../lib/filters';
+
+  interface MapPlace extends FilterablePlace {
+    link: string;
+  }
+
+  const mapEl = document.getElementById('map') as HTMLElement;
+  const places: MapPlace[] = JSON.parse(mapEl.dataset.places || '[]');
+  const center = JSON.parse(mapEl.dataset.center || '{}') as { lat: number; lng: number };
+  const zoom = Number(mapEl.dataset.zoom || 12);
+
+  const map = L.map(mapEl).setView([center.lat, center.lng], zoom);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+  }).addTo(map);
+
+  let markers: L.Marker[] = [];
+  let userLocation: { lat: number; lng: number } | null = null;
+
+  // Nudges markers that share exact coordinates into a small circle around the
+  // true point, so one listing doesn't fully hide another at the same venue.
+  function jitteredPosition(place: MapPlace, visible: MapPlace[]): [number, number] {
+    const coincident = visible.filter((p) => p.lat === place.lat && p.lng === place.lng);
+    if (coincident.length <= 1) return [place.lat, place.lng];
+    const index = coincident.findIndex((p) => p.slug === place.slug);
+    const angle = (index / coincident.length) * 2 * Math.PI;
+    const offset = 0.0003;
+    return [place.lat + offset * Math.sin(angle), place.lng + offset * Math.cos(angle)];
+  }
+
+  function render() {
+    markers.forEach((m) => m.remove());
+    markers = [];
+
+    const searchEl = document.getElementById('f-search') as HTMLInputElement;
+    const categoryEl = document.getElementById('f-category') as HTMLSelectElement;
+    const radiusEl = document.getElementById('f-radius') as HTMLSelectElement;
+    const newEl = document.getElementById('f-new') as HTMLInputElement;
+    const closedEl = document.getElementById('f-closed') as HTMLInputElement;
+
+    const radiusMiles = Number(radiusEl.value);
+    const filtered = filterPlaces(places, {
+      search: searchEl.value,
+      category: categoryEl.value,
+      openedWithinLastYear: newEl.checked,
+      showClosed: closedEl.checked,
+      radius: radiusMiles > 0 ? { center: userLocation ?? center, miles: radiusMiles } : undefined,
+    }) as MapPlace[];
+
+    const emptyState = document.getElementById('map-empty-state') as HTMLElement;
+    emptyState.hidden = filtered.length > 0;
+
+    for (const place of filtered) {
+      const [lat, lng] = jitteredPosition(place, filtered);
+      const marker = L.marker([lat, lng]).addTo(map);
+      const closedTag = place.status === 'closed' ? ' <span class="tag closed">Closed</span>' : '';
+      marker.bindPopup(
+        `<strong><a href="${place.link}">${place.name}</a></strong>${closedTag}<br/>${place.description}`,
+      );
+      markers.push(marker);
+    }
+  }
+
+  document.getElementById('filter-panel')?.addEventListener('input', render);
+  document.getElementById('filter-panel')?.addEventListener('change', render);
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        render();
+      },
+      () => {
+        // Denied or unavailable: keep using the city-center fallback (FR3 edge case).
+      },
+      { timeout: 5000 },
+    );
+  }
+
+  render();
+</script>
